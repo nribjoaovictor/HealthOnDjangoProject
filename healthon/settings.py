@@ -23,28 +23,49 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Vercel is always a read-only demonstration, including preview deployments.
 READ_ONLY_DEMO = os.environ.get("VERCEL") == "1" or os.environ.get("HEALTHON_READ_ONLY") == "1"
+PRODUCTION = READ_ONLY_DEMO or os.environ.get("HEALTHON_ENV") == "production"
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
-if READ_ONLY_DEMO and len(SECRET_KEY) < 50:
-    raise ImproperlyConfigured("Configure SECRET_KEY com pelo menos 50 caracteres aleatórios.")
+if PRODUCTION and (
+    len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 12
+    or SECRET_KEY.startswith("django-insecure-")
+    or any(part in SECRET_KEY.lower() for part in ("development-only", "validation-only", "integration-check-only"))
+):
+    raise ImproperlyConfigured("Configure SECRET_KEY exclusiva e aleatória para produção (mínimo 50 caracteres).")
 if not SECRET_KEY:
     SECRET_KEY = "local-development-only-healthon-do-not-use-in-production"
-DEBUG = not READ_ONLY_DEMO
+DEBUG = not PRODUCTION
+AUDIT_LOG_PATH = Path(os.environ.get("HEALTHON_AUDIT_FILE", BASE_DIR / ".private" / "audit" / "events.jsonl"))
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 for variable in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
     if os.environ.get(variable):
         ALLOWED_HOSTS.append(os.environ[variable])
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
-SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
+SESSION_ENGINE = ("django.contrib.sessions.backends.signed_cookies" if READ_ONLY_DEMO
+                  else "django.contrib.sessions.backends.db")
+AUTHENTICATION_BACKENDS = ["login.backends.ClinicalBackend", "login.backends.LocalAdminBackend"]
+CONSENT_VERSION = "1.0"
+AUTH_IDENTITY_LIMIT = 5
+AUTH_ORIGIN_LIMIT = 25
+AUTH_ATTEMPT_WINDOW = 300
+LOGGING = {
+    "version": 1, "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"},
+                 "authentication_audit": {"class": "healthon.audit.AuthenticationAuditHandler"}},
+    "loggers": {
+        "healthon.authentication": {"handlers": ["authentication_audit"], "level": "INFO", "propagate": False},
+        "healthon.audit": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_AGE = 3600
-SESSION_COOKIE_SECURE = READ_ONLY_DEMO
-CSRF_COOKIE_SECURE = READ_ONLY_DEMO
-SECURE_SSL_REDIRECT = READ_ONLY_DEMO
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if READ_ONLY_DEMO else None
-SECURE_HSTS_SECONDS = 31536000 if READ_ONLY_DEMO else 0
-SECURE_HSTS_INCLUDE_SUBDOMAINS = READ_ONLY_DEMO
-SECURE_HSTS_PRELOAD = READ_ONLY_DEMO
+SESSION_COOKIE_SECURE = PRODUCTION
+CSRF_COOKIE_SECURE = PRODUCTION
+SECURE_SSL_REDIRECT = PRODUCTION
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if PRODUCTION else None
+SECURE_HSTS_SECONDS = 31536000 if PRODUCTION else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = PRODUCTION
+SECURE_HSTS_PRELOAD = PRODUCTION
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
@@ -67,7 +88,9 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'healthon.audit.AuditMiddleware',
     'healthon.middleware.ReadOnlyDemoMiddleware',
+    'healthon.consent_middleware.ConsentMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load privacy %}
 
 {% block title %}Pacientes - HealthOn{% endblock %}
 
@@ -28,7 +29,7 @@
                             <th>Nome</th>
                             <th>CPF</th>
                             <th>E-mail</th>
-                            <th>Gov.br</th>
+                            <th>Gov.br (demonstrativo)</th>
                             <th class="text-end">Ações</th>
                         </tr>
                     </thead>
@@ -37,7 +38,7 @@
                         {% for paciente in pacientes %}
                         <tr>
                             <td>{{ paciente.nome }}</td>
-                            <td>{{ paciente.cpf }}</td>
+                            <td>{{ paciente.cpf|mask_document }}</td>
                             <td>{{ paciente.email|default:"-" }}</td>
                             <td>
                                 {% if paciente.gov_validado %}

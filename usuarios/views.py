@@ -1,3 +1,7 @@
+from django.contrib import messages
+from django.db.models.deletion import ProtectedError
+from healthon.audit import event
+from django.views.decorators.debug import sensitive_post_parameters
 from .access import profile_required, prescriptions, patients
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import *
@@ -6,8 +10,20 @@ from .forms import *
 Prescricao = PrescricaoMedica
 PrescricaoForm = PrescricaoMedicaForm
 
+def delete_record(request, record, target, **kwargs):
+    try:
+        # Every issued prescription is clinical history; direct deletion is not a public operation.
+        if isinstance(record, PrescricaoMedica):
+            raise ProtectedError('Histórico protegido.', [record])
+        record.delete()
+    except ProtectedError:
+        event('delete', 'denied', resource=record._meta.label_lower, object_id=record.pk)
+        messages.error(request, 'Exclusão não permitida: este registro possui histórico clínico ou registros vinculados que devem ser preservados.')
+    return redirect(target, **kwargs)
+
+
 def usuario_logado(request):
-    return request.session.get("usuario_logado")
+    return request.user.is_authenticated
 
 @profile_required("medico", readable=True)
 def dashboard_medico(request):
@@ -28,9 +44,7 @@ def dashboard_paciente(request):
     if not usuario_logado(request):
         return redirect("login")
 
-    documento = request.session.get("documento")
-
-    paciente = Paciente.objects.filter(cpf=documento).first()
+    paciente = request.actor
 
     prescricoes = []
 
@@ -80,25 +94,15 @@ def paciente_list(request):
 
 
 @profile_required("medico", readable=False)
+@sensitive_post_parameters('senha', 'confirmar_senha', 'senha_atual')
 def paciente_create(request):
     if not usuario_logado(request):
         return redirect("login")
-    form = PacienteForm(request.POST or None)
+    form = PacienteForm(request.POST or None, actor_user=request.user)
 
     if form.is_valid():
-        paciente = form.save(commit=False)
-        paciente.cadastrado_por = request.actor
-        paciente.save()
-
-        UsuarioFake.objects.get_or_create(
-            documento=paciente.cpf,
-            defaults={
-                "nome": paciente.nome,
-                "senha": "123",
-                "perfil": "paciente",
-                "gov_validado": paciente.gov_validado,
-            }
-        )
+        form.instance.cadastrado_por = request.actor
+        form.save()
 
         return redirect("paciente_list")
 
@@ -106,11 +110,12 @@ def paciente_create(request):
 
 
 @profile_required("medico", readable=False)
+@sensitive_post_parameters('senha', 'confirmar_senha', 'senha_atual')
 def paciente_update(request, id):
     if not usuario_logado(request):
         return redirect("login")
     paciente = get_object_or_404(patients(request), id=id)
-    form = PacienteForm(request.POST or None, instance=paciente)
+    form = PacienteForm(request.POST or None, instance=paciente, actor_user=request.user)
 
     if form.is_valid():
         form.save()
@@ -126,8 +131,7 @@ def paciente_delete(request, id):
     paciente = get_object_or_404(patients(request), id=id)
 
     if request.method == "POST":
-        paciente.delete()
-        return redirect("paciente_list")
+        return delete_record(request, paciente, "paciente_list")
 
     return render(request, "usuarios/paciente_confirm_delete.html", {"paciente": paciente})
 
@@ -204,8 +208,7 @@ def prescricao_delete(request, id):
     )
 
     if request.method == "POST":
-        prescricao.delete()
-        return redirect("prescricao_list")
+        return delete_record(request, prescricao, "prescricao_list")
 
     return render(
         request,
@@ -267,8 +270,7 @@ def medicamento_delete(request, id):
     medicamento = get_object_or_404(Medicamento, id=id)
 
     if request.method == "POST":
-        medicamento.delete()
-        return redirect("medicamento_list")
+        return delete_record(request, medicamento, "medicamento_list")
 
     return render(request, "usuarios/medicamento_confirm_delete.html", {
         "medicamento": medicamento
@@ -317,8 +319,7 @@ def item_prescricao_delete(request, id):
     prescricao_id = item.prescricao.id
 
     if request.method == "POST":
-        item.delete()
-        return redirect("prescricao_detail", id=prescricao_id)
+        return delete_record(request, item, "prescricao_detail", id=prescricao_id)
 
     return render(request, "usuarios/item_prescricao_confirm_delete.html", {
         "item": item,
@@ -337,24 +338,16 @@ def medico_list(request):
 
 
 @profile_required(readable=False)
+@sensitive_post_parameters('senha', 'confirmar_senha', 'senha_atual')
 def medico_create(request):
     if not usuario_logado(request):
         return redirect("login")
 
-    form = MedicoForm(request.POST or None)
+    form = MedicoForm(request.POST or None, actor_user=request.user)
 
     if form.is_valid():
         medico = form.save()
 
-        UsuarioFake.objects.get_or_create(
-            documento=medico.cpf,
-            defaults={
-                "nome": medico.nome,
-                "senha": medico.senha,
-                "perfil": "medico",
-                "gov_validado": medico.gov_validado,
-            }
-        )
 
         return redirect("medico_list")
 
@@ -364,12 +357,13 @@ def medico_create(request):
 
 
 @profile_required("medico", readable=False)
+@sensitive_post_parameters('senha', 'confirmar_senha', 'senha_atual')
 def medico_update(request, id):
     if not usuario_logado(request):
         return redirect("login")
 
     medico = get_object_or_404(Medico.objects.filter(pk=request.actor.pk), id=id)
-    form = MedicoForm(request.POST or None, instance=medico)
+    form = MedicoForm(request.POST or None, instance=medico, actor_user=request.user)
 
     if form.is_valid():
         form.save()
@@ -389,8 +383,7 @@ def medico_delete(request, id):
     medico = get_object_or_404(Medico.objects.filter(pk=request.actor.pk), id=id)
 
     if request.method == "POST":
-        medico.delete()
-        return redirect("medico_list")
+        return delete_record(request, medico, "medico_list")
 
     return render(request, "usuarios/medico_confirm_delete.html", {
         "medico": medico
@@ -409,24 +402,16 @@ def farmacia_list(request):
 
 
 @profile_required(readable=False)
+@sensitive_post_parameters('senha', 'confirmar_senha', 'senha_atual')
 def farmacia_create(request):
     if not usuario_logado(request):
         return redirect("login")
 
-    form = FarmaciaForm(request.POST or None)
+    form = FarmaciaForm(request.POST or None, actor_user=request.user)
 
     if form.is_valid():
         farmacia = form.save()
 
-        UsuarioFake.objects.get_or_create(
-            documento=farmacia.cnpj,
-            defaults={
-                "nome": farmacia.nome,
-                "senha": farmacia.senha,
-                "perfil": "farmacia",
-                "gov_validado": farmacia.gov_validado,
-            }
-        )
 
         return redirect("farmacia_list")
 
@@ -436,12 +421,13 @@ def farmacia_create(request):
 
 
 @profile_required("farmacia", readable=False)
+@sensitive_post_parameters('senha', 'confirmar_senha', 'senha_atual')
 def farmacia_update(request, id):
     if not usuario_logado(request):
         return redirect("login")
 
     farmacia = get_object_or_404(Farmacia.objects.filter(pk=request.actor.pk), id=id)
-    form = FarmaciaForm(request.POST or None, instance=farmacia)
+    form = FarmaciaForm(request.POST or None, instance=farmacia, actor_user=request.user)
 
     if form.is_valid():
         form.save()
@@ -461,8 +447,7 @@ def farmacia_delete(request, id):
     farmacia = get_object_or_404(Farmacia.objects.filter(pk=request.actor.pk), id=id)
 
     if request.method == "POST":
-        farmacia.delete()
-        return redirect("farmacia_list")
+        return delete_record(request, farmacia, "farmacia_list")
 
     return render(request, "usuarios/farmacia_confirm_delete.html", {
         "farmacia": farmacia
@@ -481,25 +466,17 @@ def farmaceutico_list(request):
 
 
 @profile_required("farmacia", readable=False)
+@sensitive_post_parameters('senha', 'confirmar_senha', 'senha_atual')
 def farmaceutico_create(request):
     if not usuario_logado(request):
         return redirect("login")
 
-    form = FarmaceuticoForm(request.POST or None)
+    form = FarmaceuticoForm(request.POST or None, actor_user=request.user)
     form.fields["farmacia"].queryset = Farmacia.objects.filter(pk=request.actor.pk)
 
     if form.is_valid():
         farmaceutico = form.save()
 
-        UsuarioFake.objects.get_or_create(
-            documento=farmaceutico.cpf,
-            defaults={
-                "nome": farmaceutico.nome,
-                "senha": farmaceutico.senha,
-                "perfil": "farmaceutico",
-                "gov_validado": farmaceutico.gov_validado,
-            }
-        )
 
         return redirect("farmaceutico_list")
 
@@ -509,12 +486,13 @@ def farmaceutico_create(request):
 
 
 @profile_required("farmacia", readable=False)
+@sensitive_post_parameters('senha', 'confirmar_senha', 'senha_atual')
 def farmaceutico_update(request, id):
     if not usuario_logado(request):
         return redirect("login")
 
     farmaceutico = get_object_or_404(Farmaceutico.objects.filter(farmacia=request.actor), id=id)
-    form = FarmaceuticoForm(request.POST or None, instance=farmaceutico)
+    form = FarmaceuticoForm(request.POST or None, instance=farmaceutico, actor_user=request.user)
     form.fields["farmacia"].queryset = Farmacia.objects.filter(pk=request.actor.pk)
 
     if form.is_valid():
@@ -535,8 +513,7 @@ def farmaceutico_delete(request, id):
     farmaceutico = get_object_or_404(Farmaceutico.objects.filter(farmacia=request.actor), id=id)
 
     if request.method == "POST":
-        farmaceutico.delete()
-        return redirect("farmaceutico_list")
+        return delete_record(request, farmaceutico, "farmaceutico_list")
 
     return render(request, "usuarios/farmaceutico_confirm_delete.html", {
         "farmaceutico": farmaceutico

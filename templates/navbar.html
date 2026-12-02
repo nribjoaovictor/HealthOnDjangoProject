@@ -5,9 +5,11 @@
             HealthOn
         </a>
 
+        <a class="btn btn-light btn-sm d-lg-none" href="{% url 'my_profile' %}">Meu Perfil</a>
         <div class="collapse navbar-collapse">
 
             <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="{% url 'my_profile' %}"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>Meu Perfil</a></li>
 
                 {% if request.session.perfil == "medico" %}
                     <li class="nav-item">
@@ -44,12 +46,16 @@
             </ul>
 
             <span class="navbar-text me-3">
-                {{ request.session.usuario_nome }}
+                {{ request.user.first_name }}
             </span>
 
-            <a href="{% url 'logout' %}" class="btn btn-light btn-sm">
-                Sair
-            </a>
+            {% if not read_only_demo %}
+                <a href="{% url 'password_change' %}" class="btn btn-light btn-sm me-2">Alterar senha</a>
+            {% endif %}
+            <form method="post" action="{% url 'logout' %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-light btn-sm">Sair</button>
+            </form>
 
         </div>
     </div>

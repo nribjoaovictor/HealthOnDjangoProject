@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load privacy %}
 
 {% block title %}Farmacêuticos - HealthOn{% endblock %}
 
@@ -28,7 +29,7 @@
                             <th>CPF</th>
                             <th>CRF</th>
                             <th>Farmácia</th>
-                            <th>Gov.br</th>
+                            <th>Gov.br (demonstrativo)</th>
                             <th class="text-end">Ações</th>
                         </tr>
                     </thead>
@@ -37,7 +38,7 @@
                     {% for farmaceutico in farmaceuticos %}
                         <tr>
                             <td>{{ farmaceutico.nome }}</td>
-                            <td>{{ farmaceutico.cpf }}</td>
+                            <td>{{ farmaceutico.cpf|mask_document }}</td>
                             <td>{{ farmaceutico.crf }}</td>
                             <td>{{ farmaceutico.farmacia.nome|default:"-" }}</td>
                             <td>

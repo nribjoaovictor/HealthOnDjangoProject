@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -52,7 +53,6 @@ class Pessoa(models.Model):
     telefone = models.CharField(max_length=20, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
     login = models.CharField(max_length=100, unique=True)
-    senha = models.CharField(max_length=50)
     gov_validado = models.BooleanField(default=False)
     endereco = models.ForeignKey(
         Endereco,
@@ -62,9 +62,6 @@ class Pessoa(models.Model):
         related_name="pessoas"
     )
     criado_em = models.DateTimeField(auto_now_add=True)
-
-    def autenticar(self, senha):
-        return self.senha == senha
 
     def __str__(self):
         return self.nome
@@ -97,7 +94,6 @@ class Farmacia(models.Model):
     telefone = models.CharField(max_length=20, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
     login = models.CharField(max_length=100, unique=True)
-    senha = models.CharField(max_length=50)
     gov_validado = models.BooleanField(default=False)
     endereco = models.ForeignKey(
         Endereco,
@@ -153,7 +149,7 @@ class PrescricaoMedica(models.Model):
     ]
 
     codigo_identificacao = models.CharField(max_length=50, unique=True)
-    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="prescricoes")
+    paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="prescricoes")
     medico = models.ForeignKey(Medico, on_delete=models.PROTECT, related_name="prescricoes_emitidas")
     data_emissao = models.DateField(default=timezone.now)
     data_validade = models.DateField()
@@ -170,7 +166,7 @@ class PrescricaoMedica(models.Model):
 class ItemPrescricao(models.Model):
     prescricao = models.ForeignKey(
         PrescricaoMedica,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="itens"
     )
     medicamento = models.ForeignKey(Medicamento, on_delete=models.PROTECT)
@@ -187,7 +183,7 @@ class Venda(models.Model):
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="compras")
     prescricao = models.ForeignKey(
         PrescricaoMedica,
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         blank=True,
         null=True,
         related_name="vendas"
@@ -221,11 +217,20 @@ class UsuarioFake(models.Model):
         ("farmaceutico", "Farmacêutico"),
     ]
 
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="healthon_profile")
+    pessoa = models.OneToOneField(Pessoa, null=True, blank=True, on_delete=models.SET_NULL, related_name="identidade")
+    farmacia = models.OneToOneField(Farmacia, null=True, blank=True, on_delete=models.SET_NULL, related_name="identidade")
+
     nome = models.CharField(max_length=150)
     documento = models.CharField(max_length=20, unique=True)
-    senha = models.CharField(max_length=50)
     perfil = models.CharField(max_length=20, choices=PERFIS)
     gov_validado = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.nome} - {self.perfil}"
+
+class AuthAttemptBucket(models.Model):
+    """Persistent local budgets; keys contain keyed digests, never documents/IPs."""
+    key = models.CharField(max_length=64, primary_key=True)
+    attempts = models.PositiveIntegerField(default=0)
+    window_start = models.BigIntegerField()

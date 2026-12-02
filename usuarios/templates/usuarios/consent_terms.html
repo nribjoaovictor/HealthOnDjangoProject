@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Termo de Consentimento e Uso - HealthOn{% endblock %}
+{% block content %}
+<div class="modal d-block" id="consent-modal" role="dialog" aria-modal="true" aria-labelledby="terms-title" aria-describedby="terms-description" tabindex="-1" style="background:rgba(0,0,0,.55);">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" style="height:calc(100% - 2rem);">
+        <div class="modal-content shadow">
+            <div class="modal-header bg-success text-white d-block">
+                <p class="fw-bold mb-1"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>HealthOn</p>
+                <h1 class="modal-title h4" id="terms-title" tabindex="-1">Termo de Consentimento e Uso</h1>
+                <p class="mb-0">Versão {{ consent_version }}</p>
+            </div>
+            <div class="modal-body" tabindex="0" aria-label="Conteúdo do termo, com rolagem">
+                {% if consent_error %}<div class="alert alert-danger" role="alert">{{ consent_error }}</div>{% endif %}
+                {% include 'usuarios/_term_content.html' %}
+            </div>
+            <div class="modal-footer d-block">
+                {% if consent %}
+                    <p class="text-success"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>Aceito nesta sessão em {{ consent.accepted_at|date:"d/m/Y H:i" }}.</p>
+                    <a class="btn btn-success mb-2" href="{% url 'my_profile' %}">Voltar ao Meu Perfil</a>
+                {% else %}
+                    <form method="post" action="{% url 'consent_accept' %}" id="consent-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="version" value="{{ consent_version }}">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="agree" value="on" id="consent-agree" required>
+                            <label class="form-check-label" for="consent-agree">Li e concordo com os termos de uso e consentimento.</label>
+                        </div>
+                        <button class="btn btn-success mb-2" id="consent-submit" type="submit" disabled>Aceitar e continuar</button>
+                        <noscript><p class="text-muted">Ative o JavaScript para habilitar o botão após marcar a concordância, ou saia da conta.</p></noscript>
+                    </form>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-secondary mb-2" type="submit">{% if consent %}Sair da conta{% else %}Não concordo — sair da conta{% endif %}</button>
+                </form>
+                <p class="small text-muted mb-0">Aceite demonstrativo e temporário, sem assinatura digital certificada ou comprovante permanente.</p>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'js/consent.js' %}" defer></script>
+{% endblock %}

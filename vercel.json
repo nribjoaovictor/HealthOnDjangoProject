@@ -3,7 +3,7 @@
   "functions": {
     "healthon/wsgi.py": {
       "includeFiles": "demo/demo.sqlite3",
-      "excludeFiles": "{db.sqlite3,**/*.sqlite3-journal,**/*.sqlite3-wal,**/*.sqlite3-shm,dados_iniciais.json,.env*,.aws/**,.codex/**,.agents/**,.vscode/**,venv/**,.venv/**}"
+      "excludeFiles": "{db.sqlite3,**/*.sqlite3-*,**/*.sqlite,**/*.db,**/*.bak,**/*.backup,**/*.sql,**/*.dump,backups/**,backup/**,.private/**,.env*,**/.env*,.aws/**,.codex/**,.agents/**,.vscode/**,venv/**,.venv/**,env/**,migration-artifacts/**,dados_iniciais.json,**/*.pem,**/*.key,**/*.zip,**/*.tar,**/*.tar.gz,**/*.tgz,**/credentials*}"
     }
   }
 }

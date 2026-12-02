@@ -1,0 +1,11 @@
+<p class="text-muted" id="terms-description">Documento fictício para demonstração acadêmica. Perfil: <strong>{{ request.identity.get_perfil_display }}</strong>.</p>
+{% for title, paragraph in term_sections %}
+<section class="mb-3">
+    <h2 class="h6 fw-bold">{{ forloop.counter }}. {{ title }}</h2>
+    <p>{{ paragraph }}</p>
+</section>
+{% endfor %}
+<section>
+    <h2 class="h6 fw-bold">Responsabilidades do perfil {{ request.identity.get_perfil_display }}</h2>
+    <p>{{ responsibility }}</p>
+</section>

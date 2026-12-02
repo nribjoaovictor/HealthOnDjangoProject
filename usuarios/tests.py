@@ -1,3 +1,6 @@
+from usuarios.test_support import accept_terms
+import logging
+from usuarios.identity import create_identity
 from datetime import date
 from django.test import TestCase
 from django.urls import reverse
@@ -7,18 +10,20 @@ from .models import Medico, Paciente, Farmacia, Farmaceutico, UsuarioFake, Presc
 class AccessTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.doctors = [Medico.objects.create(nome=f'Médico {i}', cpf=f'm{i}', login=f'm{i}', senha='test', crm=f'crm{i}', especialidade='clinico_geral') for i in range(2)]
-        cls.patients = [Paciente.objects.create(nome=f'Paciente {i}', cpf=f'p{i}', login=f'p{i}', senha='test', cadastrado_por=cls.doctors[i]) for i in range(2)]
-        cls.pharmacies = [Farmacia.objects.create(nome=f'Farmácia {i}', cnpj=f'f{i}', login=f'f{i}', senha='test') for i in range(2)]
+        logging.getLogger('healthon.authentication').setLevel(logging.WARNING)
+        cls.doctors = [Medico.objects.create(nome=f'Médico {i}', cpf=f'm{i}', login=f'm{i}', crm=f'crm{i}', especialidade='clinico_geral') for i in range(2)]
+        cls.patients = [Paciente.objects.create(nome=f'Paciente {i}', cpf=f'p{i}', login=f'p{i}', cadastrado_por=cls.doctors[i]) for i in range(2)]
+        cls.pharmacies = [Farmacia.objects.create(nome=f'Farmácia {i}', cnpj=f'f{i}', login=f'f{i}') for i in range(2)]
         cls.prescriptions = [PrescricaoMedica.objects.create(codigo_identificacao=f'r{i}', medico=cls.doctors[i], paciente=cls.patients[i], data_validade=date(2099, 1, 1)) for i in range(2)]
-        cls.staff = [Farmaceutico.objects.create(nome=f'Funcionário {i}', cpf=f's{i}', login=f's{i}', senha='test', crf=f'crf{i}', farmacia=cls.pharmacies[i]) for i in range(2)]
+        cls.staff = [Farmaceutico.objects.create(nome=f'Funcionário {i}', cpf=f's{i}', login=f's{i}', crf=f'crf{i}', farmacia=cls.pharmacies[i]) for i in range(2)]
         for profile, entries, field in [('medico', cls.doctors, 'cpf'), ('paciente', cls.patients, 'cpf'), ('farmacia', cls.pharmacies, 'cnpj')]:
             for obj in entries:
-                UsuarioFake.objects.create(nome=obj.nome, documento=getattr(obj, field), perfil=profile, senha='test')
+                create_identity(obj, profile, 'test')
 
     def login_as(self, profile, document):
         response = self.client.post(reverse('login'), {'perfil': profile, 'documento': document, 'senha': 'test'})
         self.assertEqual(response.status_code, 302)
+        accept_terms(self.client)
 
     def test_patient_isolation(self):
         self.login_as('paciente', 'p0')
@@ -96,12 +101,12 @@ class AccessTests(TestCase):
         self.client.post(reverse('dispensar_prescricao', args=[self.prescriptions[0].pk]))
         self.prescriptions[0].refresh_from_db()
         self.assertEqual(self.prescriptions[0].status, 'dispensada')
-        self.client.get(reverse('logout'))
+        self.client.post(reverse('logout'))
         self.assertEqual(self.client.get(reverse('dashboard_farmacia')).status_code, 302)
 
     def test_new_patient_stays_visible_to_creator(self):
         self.login_as('medico', 'm0')
-        response = self.client.post(reverse('paciente_create'), {'nome': 'Novo paciente fictício', 'cpf': 'new', 'login': 'new', 'senha': 'test'})
+        response = self.client.post(reverse('paciente_create'), {'nome': 'Novo paciente fictício', 'cpf': 'new', 'login': 'new', 'senha': 'Academic!NewPass2026', 'confirmar_senha':'Academic!NewPass2026'})
         self.assertEqual(response.status_code, 302)
         patient = Paciente.objects.get(cpf='new')
         self.assertEqual(patient.cadastrado_por, self.doctors[0])

@@ -13,12 +13,13 @@ class ReadOnlyDemoMiddleware:
             return None
         name = request.resolver_match.url_name
         authentication = name in {"login", "logout"} and view_func.__module__ == "login.views"
+        consent_post = (name == 'consent_accept' and view_func.__module__ == 'usuarios.consent_views' and request.method == 'POST')
         readable = getattr(view_func, "demo_readable", False)
-        if not authentication and (not readable or request.method not in {"GET", "HEAD", "OPTIONS"}):
+        if not authentication and not consent_post and (not readable or request.method not in {"GET", "HEAD", "OPTIONS"}):
             return HttpResponseForbidden("Demonstração somente leitura: alterações desativadas.")
 
     def __call__(self, request):
         response = self.get_response(request)
-        if settings.READ_ONLY_DEMO:
+        if settings.READ_ONLY_DEMO or request.user.is_authenticated or (request.resolver_match and request.resolver_match.url_name in {'login', 'logout'}):
             patch_cache_control(response, private=True, no_store=True)
         return response
