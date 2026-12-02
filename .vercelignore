@@ -37,3 +37,10 @@ env
 *.tar.gz
 *.tgz
 **/credentials*
+
+# Audit logs and nested archives: exclude before upload.
+**/*.log
+**/*.zip
+**/*.tar
+**/*.tar.gz
+**/*.tgz
