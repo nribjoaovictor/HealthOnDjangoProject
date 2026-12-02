@@ -1,0 +1,3 @@
+-r requirements.txt
+# Decoder independente usado nos testes de QR Code.
+zxing-cpp==2.3.0

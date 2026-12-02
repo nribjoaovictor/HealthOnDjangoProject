@@ -141,6 +141,8 @@ class DemoSeedTests(TestCase):
                     expected = expected.filter(medico=actor)
                 elif profile == 'paciente':
                     expected = expected.filter(paciente=actor)
+                if profile == 'farmacia':
+                    expected = PrescricaoMedica.objects.filter(vendas__farmacia=actor).distinct()
                 self.assertSetEqual(set(response.context['prescricoes']), set(expected))
                 for prescription in PrescricaoMedica.objects.all():
                     detail = self.client.get(reverse('prescricao_detail', args=[prescription.pk]))
@@ -151,7 +153,7 @@ class DemoSeedTests(TestCase):
                             self.assertContains(detail, item.medicamento.dosagem)
                 if profile in ('paciente', 'farmacia'):
                     page = self.client.get(reverse('dashboard_' + profile))
-                    self.assertContains(page, 'Cancelada')
+                    self.assertContains(page, 'Cancelada' if profile == 'paciente' else 'Validar Prescrição')
                     self.assertContains(page, 'Dispensada')
                     self.assertNotContains(page, 'Nenhum medicamento informado')
                     self.assertSetEqual(set(page.context['prescricoes']), set(expected))

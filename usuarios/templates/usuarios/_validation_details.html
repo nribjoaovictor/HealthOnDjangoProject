@@ -1,0 +1,9 @@
+{% load privacy %}
+<div class="alert alert-{{ color }}" role="status">{{ label }}</div>
+<dl class="row"><dt class="col-sm-4">Identificador</dt><dd class="col-sm-8">{{ prescricao.codigo_identificacao }}</dd>
+<dt class="col-sm-4">Paciente</dt><dd class="col-sm-8">{{ prescricao.paciente.nome }} — {{ prescricao.paciente.cpf|mask_document }}</dd>
+<dt class="col-sm-4">Médico responsável</dt><dd class="col-sm-8">{{ prescricao.medico.nome }}</dd>
+<dt class="col-sm-4">Emissão / validade</dt><dd class="col-sm-8">{{ prescricao.data_emissao|date:'d/m/Y' }} / {{ prescricao.data_validade|date:'d/m/Y' }}</dd></dl>
+<div class="table-responsive"><table class="table"><thead><tr><th>Medicamento</th><th>Quantidade</th><th>Dosagem</th><th>Orientações</th></tr></thead><tbody>
+{% for item in itens %}<tr><td>{{ item.medicamento.nome }}</td><td>{{ item.quantidade }}</td><td>{{ item.medicamento.dosagem }}</td><td>{{ item.instrucoes_uso }} {{ item.periodo_tratamento|default:'' }}</td></tr>{% empty %}<tr><td colspan="4">Sem medicamentos prescritos.</td></tr>{% endfor %}
+</tbody></table></div><p>{{ prescricao.orientacoes|default:'' }}</p>

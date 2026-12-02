@@ -125,3 +125,41 @@ class ClinicalHistoryAdmin(admin.ModelAdmin):
 for model in [PrescricaoMedica, Venda, ItemVenda]:
     admin.site.unregister(model)
     admin.site.register(model, ClinicalHistoryAdmin)
+
+# Clinical sales are created only by the validated dispensing service.
+class DispensingHistoryAdmin(ClinicalHistoryAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+for model in [Venda, ItemVenda]:
+    admin.site.unregister(model)
+    admin.site.register(model, DispensingHistoryAdmin)
+
+class PrescriptionAdmin(ClinicalHistoryAdmin):
+    from .forms import PrescricaoMedicaForm as form
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj and (obj.status != 'ativa' or obj.vendas.exists()):
+            return tuple(f.name for f in self.model._meta.fields)
+        return ('qr_token',)
+
+admin.site.unregister(PrescricaoMedica)
+admin.site.register(PrescricaoMedica, PrescriptionAdmin)
+
+class PrescriptionItemAdmin(admin.ModelAdmin):
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == 'prescricao':
+            kwargs['queryset'] = PrescricaoMedica.objects.filter(status='ativa', vendas__isnull=True)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and (obj is None or (obj.prescricao.status == 'ativa' and not obj.prescricao.vendas.exists()))
+
+    def has_delete_permission(self, request, obj=None):
+        return False  # Avoid bulk queryset deletion bypassing the item's transactional guard.
+
+admin.site.unregister(ItemPrescricao)
+admin.site.register(ItemPrescricao, PrescriptionItemAdmin)

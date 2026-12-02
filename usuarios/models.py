@@ -1,5 +1,7 @@
+import uuid
+from django.core.exceptions import ValidationError
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 
@@ -136,6 +138,22 @@ class Medicamento(models.Model):
     exige_prescricao = models.BooleanField(default=True)
     ativo = models.BooleanField(default=True)
 
+    def clean(self):
+        super().clean()
+        if self.pk:
+            old = type(self).objects.filter(pk=self.pk).first()
+            clinical = ['nome', 'principio_ativo', 'dosagem', 'fabricante', 'tarja']
+            if old and any(getattr(old, f) != getattr(self, f) for f in clinical):
+                if ItemPrescricao.objects.filter(medicamento_id=self.pk).filter(models.Q(prescricao__status='dispensada') | models.Q(prescricao__vendas__isnull=False)).exists():
+                    raise ValidationError('Medicamento utilizado em dispensação: informações históricas protegidas.')
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.pk:
+                type(self).objects.filter(pk=self.pk).update(nome=models.F('nome'))
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.nome} - {self.dosagem}"
 
@@ -148,6 +166,7 @@ class PrescricaoMedica(models.Model):
         ("cancelada", "Cancelada"),
     ]
 
+    qr_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     codigo_identificacao = models.CharField(max_length=50, unique=True)
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="prescricoes")
     medico = models.ForeignKey(Medico, on_delete=models.PROTECT, related_name="prescricoes_emitidas")
@@ -156,8 +175,30 @@ class PrescricaoMedica(models.Model):
     orientacoes = models.TextField(blank=True, null=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="ativa")
 
+    def clean(self):
+        super().clean()
+        emission = self.data_emissao.date() if hasattr(self.data_emissao, 'date') else self.data_emissao
+        if self.data_validade and emission and self.data_validade < emission:
+            raise ValidationError({'data_validade': 'A validade não pode ser anterior à emissão.'})
+        if self.pk:
+            old = type(self).objects.filter(pk=self.pk).first()
+            if old and (old.status != 'ativa' or old.vendas.exists()):
+                fields = ['paciente_id', 'medico_id', 'codigo_identificacao', 'data_emissao', 'data_validade', 'orientacoes', 'status', 'qr_token']
+                if any(getattr(old, f) != getattr(self, f) for f in fields):
+                    raise ValidationError('Prescrição encerrada: histórico clínico não pode ser alterado.')
+            elif old and self.status not in {'ativa', 'cancelada'}:
+                raise ValidationError('Transição de status não permitida por edição.')
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.pk:
+                # Serialize clinical edits with the dispense write reservation.
+                type(self).objects.filter(pk=self.pk).update(status=models.F('status'))
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
     def validar_prescricao(self):
-        return self.status == "ativa" and self.data_validade >= timezone.now().date()
+        return self.status == "ativa" and self.data_emissao <= timezone.localdate() <= self.data_validade and not self.vendas.exists()
 
     def __str__(self):
         return f"Prescrição {self.codigo_identificacao} - {self.paciente.nome}"
@@ -174,6 +215,31 @@ class ItemPrescricao(models.Model):
     instrucoes_uso = models.TextField()
     periodo_tratamento = models.CharField(max_length=100, blank=True, null=True)
 
+    def clean(self):
+        super().clean()
+        if self.quantidade is not None and self.quantidade < 1:
+            raise ValidationError({'quantidade': 'Informe uma quantidade maior que zero.'})
+
+    def save(self, *args, **kwargs):
+        from .dispensing import lock_edit
+        with transaction.atomic():
+            if self.pk:
+                # Reserve before loading the old parent: moving an item cannot
+                # detach it from an already dispensed prescription.
+                type(self).objects.filter(pk=self.pk).update(quantidade=models.F('quantidade'))
+                old_parent = type(self).objects.get(pk=self.pk).prescricao_id
+                lock_edit(old_parent)
+            lock_edit(self.prescricao_id)
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        from .dispensing import lock_edit
+        with transaction.atomic():
+            type(self).objects.filter(pk=self.pk).update(quantidade=models.F('quantidade'))
+            lock_edit(type(self).objects.get(pk=self.pk).prescricao_id)
+            return super().delete(*args, **kwargs)
+
     def __str__(self):
         return f"{self.medicamento.nome} - {self.prescricao.codigo_identificacao}"
 
@@ -189,8 +255,11 @@ class Venda(models.Model):
         related_name="vendas"
     )
     data_hora = models.DateTimeField(auto_now_add=True)
-    valor_total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    valor_total = models.DecimalField(max_digits=10, decimal_places=2, default=None, null=True, blank=True)
     observacoes = models.TextField(blank=True, null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['prescricao'], condition=models.Q(prescricao__isnull=False), name='one_sale_per_prescription')]
 
     def __str__(self):
         return f"Venda {self.id} - {self.farmacia.nome}"
@@ -200,10 +269,10 @@ class ItemVenda(models.Model):
     venda = models.ForeignKey(Venda, on_delete=models.CASCADE, related_name="itens")
     medicamento = models.ForeignKey(Medicamento, on_delete=models.PROTECT)
     quantidade = models.PositiveIntegerField(default=1)
-    preco_unitario = models.DecimalField(max_digits=10, decimal_places=2)
+    preco_unitario = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     def subtotal(self):
-        return self.quantidade * self.preco_unitario
+        return None if self.preco_unitario is None else self.quantidade * self.preco_unitario
 
     def __str__(self):
         return f"{self.medicamento.nome} - {self.venda.id}"

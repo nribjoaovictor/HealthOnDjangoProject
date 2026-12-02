@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}Dispensação registrada - HealthOn{% endblock %}
+{% block content %}<div class="container py-5"><div class="card shadow-sm border-0 rounded-4"><div class="card-body p-4">
+<h1 class="h3">Dispensação registrada</h1><div class="alert alert-success" role="status">Registro de dispensação #{{ venda.id }}</div>
+<dl><dt>Prescrição</dt><dd>{{ venda.prescricao.codigo_identificacao|default:'Sem vínculo legado' }}</dd><dt>Farmácia responsável</dt><dd>{{ venda.farmacia.nome }}</dd><dt>Paciente</dt><dd>{{ venda.paciente.nome }}</dd><dt>Data e horário</dt><dd>{{ venda.data_hora|date:'d/m/Y H:i' }}</dd></dl>
+{% for item in venda.itens.all %}<p>{{ item.medicamento.nome }} — Quantidade: {{ item.quantidade }}</p>{% endfor %}
+<p class="text-muted">{% if venda.valor_total == None %}Valores financeiros não informados.{% else %}Registro histórico com valores previamente informados.{% endif %}</p>
+<a href="{% url 'dashboard_farmacia' %}" class="btn btn-outline-secondary">Voltar para dashboard</a>
+</div></div></div>{% endblock %}

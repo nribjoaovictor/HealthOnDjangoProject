@@ -64,6 +64,7 @@
                             <td>{{ prescricao.data_validade }}</td>
 
                             <td class="text-end">
+{% if request.identity.perfil != "farmacia" %}<button type="button" class="btn btn-sm btn-outline-success" data-qr-url="{% url 'qr_data' prescricao.id %}" data-qr-image="{% url 'qr_image' prescricao.id %}"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>Exibir QR Code</button>{% endif %}
 
                                 <a href="{% url 'prescricao_detail' prescricao.id %}"
                                    class="btn btn-sm btn-success">
@@ -105,4 +106,5 @@
     </a>
 
 </div>
+{% if request.identity.perfil != 'farmacia' %}{% include 'usuarios/_qr_modal.html' %}{% endif %}
 {% endblock %}

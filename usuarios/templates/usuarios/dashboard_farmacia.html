@@ -1,84 +1,26 @@
-{% extends 'base.html' %}
-{% load privacy %}
-
+{% extends 'base.html' %}{% load static privacy %}
 {% block title %}Dashboard Farmácia - HealthOn{% endblock %}
-
 {% block content %}
 <div class="container py-5">
-
-    <h1 class="fw-bold mb-1">Dashboard Farmácia</h1>
-    <p class="text-muted mb-4">Valide prescrições e registre dispensações.</p>
-
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-body">
-
-            {% if prescricoes %}
-                <div class="table-responsive">
-                    <table class="table align-middle">
-                        <thead>
-                            <tr>
-                                <th>Paciente</th>
-                                <th>CPF</th>
-                                <th>Medicamento</th>
-                                <th>Dosagem</th>
-                                <th>Validade</th>
-                                <th>Status</th>
-                                <th>Ação</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {% for prescricao in prescricoes %}
-                            <tr>
-                                <td>{{ prescricao.paciente.nome }}</td>
-                                <td>{{ prescricao.paciente.cpf|mask_document }}</td>
-                                <td>
-                                    {% for item in prescricao.itens.all %}
-                                        <div>{{ item.medicamento.nome }}</div>
-                                    {% empty %}
-                                        Nenhum medicamento informado
-                                    {% endfor %}
-                                </td>
-                                <td>
-                                    {% for item in prescricao.itens.all %}
-                                        <div>{{ item.medicamento.dosagem }}</div>
-                                    {% empty %}
-                                        —
-                                    {% endfor %}
-                                </td>
-                                <td>{{ prescricao.data_validade }}</td>
-                                <td>
-                                    {% if prescricao.status == "ativa" %}
-                                        <span class="badge text-bg-success">Ativa</span>
-                                    {% elif prescricao.status == "vencida" %}
-                                        <span class="badge text-bg-danger">Vencida</span>
-                                    {% else %}
-                                        <span class="badge text-bg-secondary">{{ prescricao.get_status_display }}</span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if prescricao.status != "dispensada" %}
-                                        {% if not read_only_demo %}<form method="post" action="{% url 'dispensar_prescricao' prescricao.id %}">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-success">
-                                                Dispensar
-                                            </button>
-                                        </form>{% endif %}
-                                    {% else %}
-                                        <span class="text-muted">Concluído</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% else %}
-                <p class="text-muted mb-0">Nenhuma prescrição encontrada.</p>
-            {% endif %}
-
-        </div>
-    </div>
-
+ <h1 class="fw-bold">Dashboard Farmácia</h1><p class="text-muted">Consulte individualmente uma prescrição apresentada pelo paciente.</p>
+ <div class="card border-0 shadow-sm rounded-4 mb-4"><div class="card-body p-4">
+ <h2 class="h4"><i class="bi bi-qr-code-scan me-2" aria-hidden="true"></i>Validar Prescrição</h2>
+ <button type="button" id="scan-open" class="btn btn-success my-3">Escanear QR Code</button>
+ <form method="post" action="{% url 'qr_lookup' %}" id="qr-lookup-form">{% csrf_token %}
+ <label for="lookup-code" class="form-label">Código para consulta manual</label>
+ <input id="lookup-code" class="form-control mb-3 font-monospace" name="codigo" maxlength="36" required autocomplete="off" spellcheck="false">
+ <button class="btn btn-outline-success" type="submit">Consultar prescrição</button></form>
+ <p class="text-muted small mt-3 mb-0">A leitura não realiza a dispensação. Imagens da câmera são processadas apenas neste dispositivo.</p>
+ </div></div>
+ <h2 class="h4">Meu histórico de dispensações</h2>
+ {% for venda in request.actor.vendas.all %}<div class="card mb-2"><div class="card-body"><a href="{% url 'dispense_receipt' venda.id %}">Prescrição {{ venda.prescricao.codigo_identificacao|default:'Sem prescrição vinculada' }}</a> — {{ venda.paciente.cpf|mask_document }} — {{ venda.prescricao.get_status_display }} — {{ venda.data_hora|date:'d/m/Y H:i' }}</div></div>
+ {% empty %}<p class="text-muted">Nenhuma dispensação registrada nesta farmácia.</p>{% endfor %}
 </div>
+<dialog id="scanner-modal" aria-labelledby="scanner-title" class="border-0 rounded-4 shadow p-3" style="position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:min(94vw,520px);max-height:94dvh;overflow:auto">
+ <strong class="text-success">HealthOn</strong><h2 id="scanner-title" class="h4">Escanear QR Code</h2>
+ <div id="qr-camera" style="width:100%"></div><p id="scanner-message" class="mt-3" role="status">Autorize o uso da câmera para iniciar a leitura.</p>
+ <button id="scan-close" class="btn btn-outline-secondary" type="button">Fechar</button>
+</dialog>
+<script src="{% static 'vendor/html5-qrcode/html5-qrcode.min.js' %}" defer></script>
+<script src="{% static 'js/pharmacy-scanner.js' %}" defer></script>
 {% endblock %}

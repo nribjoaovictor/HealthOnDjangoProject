@@ -1,8 +1,8 @@
 [project]
 name = "healthon"
-version = "0.1.0"
+version = "2.0.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["Django==6.0.10", "asgiref==3.11.1", "sqlparse==0.5.5"]
+dependencies = ["Django==6.0.10", "asgiref==3.11.1", "sqlparse==0.5.5", "qrcode==8.2", "Pillow==13.0.0"]
 
 [tool.uv]
 package = false

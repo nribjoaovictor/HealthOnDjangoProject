@@ -79,7 +79,7 @@ class AuthorizationInfrastructureTests(TestCase):
         self.assertEqual(self.client.get(reverse('dashboard_farmacia')).status_code,403)
         self.assertEqual(self.client.get(reverse('item_prescricao_create',args=[self.recipes[1].pk])).status_code,404)
         response=self.client.post(reverse('prescricao_update',args=[self.recipes[0].pk]),{'codigo_identificacao':'forged','medico':self.doctors[1].pk,'paciente':self.patient.pk,'data_validade':'2099-01-01','status':'ativa'})
-        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.status_code,403)  # Sale-linked history cannot be edited, even with forged parents.
         self.recipes[0].refresh_from_db()
         self.assertNotEqual(self.recipes[0].codigo_identificacao,'forged')
         self.enter('paciente',self.patient.cpf)
@@ -136,7 +136,7 @@ class AuthorizationInfrastructureTests(TestCase):
         self.enter('farmacia',self.pharmacy.cnpj)
         response=self.client.get(reverse('dashboard_farmacia'))
         self.assertContains(response,'***.***.***-01')
-        self.assertEqual(len(response.context['prescricoes']),2)  # Explicit demo pharmacy policy.
+        self.assertEqual(len(response.context['prescricoes']),1)  # Own dispensing history only; global lookup was removed.
 
     def test_structured_login_logout_failure_and_block_audit_is_private(self):
         with self.captureOnCommitCallbacks(execute=True):

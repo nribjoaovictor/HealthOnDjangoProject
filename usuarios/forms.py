@@ -137,6 +137,11 @@ class MedicamentoForm(forms.ModelForm):
         }
 
 class PrescricaoMedicaForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['status'].choices = [('ativa', 'Ativa'), ('cancelada', 'Cancelada')]
+
+
     class Meta:
         model = PrescricaoMedica
         fields = [
