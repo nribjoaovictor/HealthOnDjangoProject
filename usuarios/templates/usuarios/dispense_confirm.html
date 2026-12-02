@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block title %}Confirmar dispensação - HealthOn{% endblock %}
+{% block content %}<div class="container py-5"><div class="card shadow-sm border-0 rounded-4"><div class="card-body p-4">
+<h1 class="h3">Confirmar dispensação</h1>
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+{% include 'usuarios/_validation_details.html' %}
+{% if valid %}<form method="post">{% csrf_token %}<div class="form-check my-3"><input class="form-check-input" id="confirm-dispense" name="confirmar" value="on" type="checkbox" required><label class="form-check-label" for="confirm-dispense">Conferi os medicamentos e confirmo a dispensação por esta farmácia.</label></div>
+<p class="small text-muted">Valores financeiros não serão informados. Esta ação registra a dispensação e encerra a prescrição.</p><button class="btn btn-success" type="submit">Confirmar dispensação</button></form>{% endif %}
+<a href="{% url 'dashboard_farmacia' %}" class="btn btn-outline-secondary mt-3">Voltar para dashboard</a>
+</div></div></div>{% endblock %}

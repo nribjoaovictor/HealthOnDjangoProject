@@ -34,7 +34,7 @@ class ConsentProfileTests(TestCase):
             self.login(i)
             response=self.client.get(reverse('dashboard_'+identity.perfil),follow=True)
             self.assertContains(response,'Termo de Consentimento e Uso')
-            self.assertContains(response,'1.0')
+            self.assertContains(response,settings.CONSENT_VERSION)
             self.assertContains(response,'aria-modal="true"')
             self.assertContains(response,'id="consent-submit" type="submit" disabled')
             self.assertEqual(response.redirect_chain,[(reverse('consent_terms'),302)])
@@ -51,7 +51,7 @@ class ConsentProfileTests(TestCase):
     def test_acceptance_has_only_authenticated_identifiers_and_server_timestamp(self):
         self.login(1)
         before=timezone.now()
-        response=self.client.post(reverse('consent_accept'),{'agree':'on','version':'1.0'})
+        response=self.client.post(reverse('consent_accept'),{'agree':'on','version':settings.CONSENT_VERSION})
         self.assertRedirects(response,reverse('dashboard_paciente'))
         consent=self.client.session['consent']
         self.assertEqual(set(consent),{'user_id','profile','version','accepted','accepted_at'})
@@ -64,8 +64,8 @@ class ConsentProfileTests(TestCase):
 
     def test_invalid_checkbox_version_and_target_injection_are_rejected(self):
         self.login()
-        for data in [{},{'agree':'false','version':'1.0'},{'agree':'on','version':'0.9'},
-                     {'agree':'on','version':'1.0','user_id':self.identities[1].user_id}]:
+        for data in [{},{'agree':'false','version':settings.CONSENT_VERSION},{'agree':'on','version':'0.9'},
+                     {'agree':'on','version':settings.CONSENT_VERSION,'user_id':self.identities[1].user_id}]:
             self.assertEqual(self.client.post(reverse('consent_accept'),data).status_code,400)
             self.assertNotIn('consent',self.client.session)
         self.assertEqual(self.client.get(reverse('consent_accept')).status_code,405)
@@ -74,9 +74,9 @@ class ConsentProfileTests(TestCase):
         self.login()
         secured=Client(enforce_csrf_checks=True)
         secured.cookies=self.client.cookies
-        self.assertEqual(secured.post(reverse('consent_accept'),{'agree':'on','version':'1.0'}).status_code,403)
+        self.assertEqual(secured.post(reverse('consent_accept'),{'agree':'on','version':settings.CONSENT_VERSION}).status_code,403)
         token=secured.get(reverse('consent_terms')).cookies['csrftoken'].value
-        self.assertEqual(secured.post(reverse('consent_accept'),{'agree':'on','version':'1.0','csrfmiddlewaretoken':token}).status_code,302)
+        self.assertEqual(secured.post(reverse('consent_accept'),{'agree':'on','version':settings.CONSENT_VERSION,'csrfmiddlewaretoken':token}).status_code,302)
 
     def test_profile_card_and_term_review_for_all_profiles(self):
         for i,identity in enumerate(self.identities):
@@ -126,19 +126,19 @@ class ConsentProfileTests(TestCase):
 
     def test_version_and_profile_changes_require_new_acceptance(self):
         self.login();accept_terms(self.client)
-        with override_settings(CONSENT_VERSION='1.1'):
+        with override_settings(CONSENT_VERSION='1.2'):
             self.assertRedirects(self.client.get(reverse('my_profile')),reverse('consent_terms'))
-            self.assertEqual(self.client.post(reverse('consent_accept'),{'agree':'on','version':'1.0'}).status_code,400)
+            self.assertEqual(self.client.post(reverse('consent_accept'),{'agree':'on','version':'0.9'}).status_code,400)
             accept_terms(self.client)
-            self.assertEqual(self.client.session['consent']['version'],'1.1')
+            self.assertEqual(self.client.session['consent']['version'],'1.2')
         accept_terms(self.client)
         session=self.client.session;session['consent']['profile']='paciente';session.modified=True;session.save()
         self.assertRedirects(self.client.get(reverse('my_profile')),reverse('consent_terms'))
 
     def test_malformed_or_future_acceptance_cannot_unlock_views(self):
         self.login()
-        for value in ['invalid', {'user_id':True,'profile':'medico','version':'1.0','accepted':True,'accepted_at':timezone.now().isoformat()},
-                      {'user_id':self.identities[0].user_id,'profile':'medico','version':'1.0','accepted':True,'accepted_at':(timezone.now()+timedelta(days=1)).isoformat()}]:
+        for value in ['invalid', {'user_id':True,'profile':'medico','version':settings.CONSENT_VERSION,'accepted':True,'accepted_at':timezone.now().isoformat()},
+                      {'user_id':self.identities[0].user_id,'profile':'medico','version':settings.CONSENT_VERSION,'accepted':True,'accepted_at':(timezone.now()+timedelta(days=1)).isoformat()}]:
             session=self.client.session;session['consent']=value;session.save()
             self.assertRedirects(self.client.get(reverse('my_profile')),reverse('consent_terms'))
 

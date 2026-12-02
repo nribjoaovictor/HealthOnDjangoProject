@@ -43,7 +43,7 @@ CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS"
 SESSION_ENGINE = ("django.contrib.sessions.backends.signed_cookies" if READ_ONLY_DEMO
                   else "django.contrib.sessions.backends.db")
 AUTHENTICATION_BACKENDS = ["login.backends.ClinicalBackend", "login.backends.LocalAdminBackend"]
-CONSENT_VERSION = "1.0"
+CONSENT_VERSION = "1.1"
 AUTH_IDENTITY_LIMIT = 5
 AUTH_ORIGIN_LIMIT = 25
 AUTH_ATTEMPT_WINDOW = 300

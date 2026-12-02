@@ -35,7 +35,14 @@ def prescriptions(request):
         return qs.filter(paciente=request.actor)
     # Pharmacies consult prescriptions for validation/dispensing, as in the original workflow.
     if request.identity.perfil == 'farmacia':
-        return qs
+        from django.utils import timezone
+    access = request.session.get('prescription_access', {})
+    authorized = Q(vendas__farmacia=request.actor)
+    if (isinstance(access, dict) and access.get('user') == request.user.pk
+        and type(access.get('id')) is int and type(access.get('until')) is int
+        and timezone.now().timestamp() < access['until'] <= timezone.now().timestamp() + 300):
+        authorized |= Q(pk=access['id'])
+    return qs.filter(authorized).distinct()
     raise PermissionDenied
 
 

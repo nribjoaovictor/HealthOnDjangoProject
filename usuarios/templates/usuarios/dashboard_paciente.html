@@ -24,7 +24,7 @@
                                     <th>Emissão</th>
                                     <th>Validade</th>
                                     <th>Status</th>
-                                </tr>
+                                <th>QR Code</th></tr>
                             </thead>
 
                             <tbody>
@@ -55,7 +55,7 @@
                                             <span class="badge text-bg-secondary">{{ prescricao.get_status_display }}</span>
                                         {% endif %}
                                     </td>
-                                </tr>
+                                <td><button type="button" class="btn btn-sm btn-outline-success" data-qr-url="{% url 'qr_data' prescricao.id %}" data-qr-image="{% url 'qr_image' prescricao.id %}"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>Exibir QR Code</button></td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
@@ -73,4 +73,5 @@
     {% endif %}
 
 </div>
+{% if request.identity.perfil != 'farmacia' %}{% include 'usuarios/_qr_modal.html' %}{% endif %}
 {% endblock %}

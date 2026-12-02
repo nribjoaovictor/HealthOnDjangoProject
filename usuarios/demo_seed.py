@@ -76,11 +76,13 @@ def seed_demo():
             continue
         counts['prescricoes'] += 1
         for offset in range(1 + index % 2):
-            ItemPrescricao.objects.create(
+            # Only the just-created academic prescription is provisioned here,
+            # including intentionally closed scenarios, inside the seed transaction.
+            ItemPrescricao.objects.bulk_create([ItemPrescricao(
                 prescricao=prescription, medicamento=medicines[(index + offset) % len(medicines)],
                 quantidade=1 + offset, instrucoes_uso=MARKER,
                 periodo_tratamento='7 dias (exemplo fictício)',
-            )
+            )])
             counts['itens_prescricao'] += 1
         if status == 'dispensada':
             pharmacy = pharmacies[(index // len(patients)) % len(pharmacies)]
@@ -98,7 +100,7 @@ def seed_demo():
             counts['dispensacoes'] += 1
 
     # Add details to existing empty prescriptions without changing any original fields.
-    for prescription in PrescricaoMedica.objects.filter(itens__isnull=True).exclude(orientacoes=MARKER).order_by('pk'):
+    for prescription in PrescricaoMedica.objects.filter(itens__isnull=True, status='ativa', vendas__isnull=True).exclude(orientacoes=MARKER).order_by('pk'):
         ItemPrescricao.objects.create(prescricao=prescription, medicamento=medicines[0],
                                      quantidade=1, instrucoes_uso=MARKER,
                                      periodo_tratamento='7 dias (exemplo fictício)')

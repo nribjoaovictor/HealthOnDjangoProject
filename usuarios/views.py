@@ -1,3 +1,4 @@
+from .dispensing import clinical_edit
 from django.contrib import messages
 from django.db.models.deletion import ProtectedError
 from healthon.audit import event
@@ -72,18 +73,11 @@ def dashboard_farmacia(request):
         "prescricoes": prescricoes
     })
 
-@profile_required("farmacia", readable=False)
 def dispensar_prescricao(request, id):
-    if not usuario_logado(request):
-        return redirect("login")
-
-    prescricao = get_object_or_404(prescriptions(request), id=id)
-
-    if request.method == "POST":
-        prescricao.status = "dispensada"
-        prescricao.save()
-
-    return redirect("dashboard_farmacia")
+    from .qr_views import confirm_dispense
+    return confirm_dispense(request, id)
+# Preserve default-deny metadata for this write endpoint.
+dispensar_prescricao.demo_readable = False
 
 @profile_required("medico", readable=True)
 def paciente_list(request):
@@ -170,6 +164,7 @@ def prescricao_create(request):
 
 
 @profile_required("medico", readable=False)
+@clinical_edit
 def prescricao_update(request, id):
     if not usuario_logado(request):
         return redirect("login")
@@ -291,6 +286,7 @@ def prescricao_detail(request, id):
 
 
 @profile_required("medico", readable=False)
+@clinical_edit
 def item_prescricao_create(request, prescricao_id):
     if not usuario_logado(request):
         return redirect("login")
@@ -311,6 +307,7 @@ def item_prescricao_create(request, prescricao_id):
 
 
 @profile_required("medico", readable=False)
+@clinical_edit
 def item_prescricao_delete(request, id):
     if not usuario_logado(request):
         return redirect("login")

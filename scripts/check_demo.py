@@ -61,6 +61,9 @@ class ReadOnlyIntegrationTests(unittest.TestCase):
                         self.assertIn('<div>Medicamento Fictício</div>', html)
                         self.assertIn('<div>10 mg</div>', html)
                 own = PrescricaoMedica.objects.get(codigo_identificacao='DEMO-1')
+                if profile == 'farmacia':
+                    self.assertEqual(self.client.get(reverse('prescricao_detail', args=[own.pk]), secure=True).status_code, 404)
+                    self.assertEqual(self.client.post(reverse('qr_lookup'), {'codigo':own.qr_token.hex}, secure=True).status_code, 200)
                 self.assertEqual(self.client.get(reverse('prescricao_detail', args=[own.pk]), secure=True).status_code, 200)
                 self.client.post(reverse('logout'), secure=True)
                 self.assertEqual(self.client.get(reverse(views[0]), secure=True).status_code, 302)
@@ -78,7 +81,7 @@ class ReadOnlyIntegrationTests(unittest.TestCase):
                                   ('farmacia', '33333333333'), ('farmacia', '66666666666')]:
             self.login(profile, document)
             for prescription in seeded.select_related('medico', 'paciente'):
-                own = profile == 'farmacia' or (profile == 'medico' and prescription.medico.cpf == document) or (profile == 'paciente' and prescription.paciente.cpf == document)
+                own = (profile == 'farmacia' and prescription.vendas.filter(farmacia__cnpj=document).exists()) or (profile == 'medico' and prescription.medico.cpf == document) or (profile == 'paciente' and prescription.paciente.cpf == document)
                 response = self.client.get(reverse('prescricao_detail', args=[prescription.pk]), secure=True)
                 self.assertEqual(response.status_code, 200 if own else 404)
                 if own:
@@ -87,7 +90,7 @@ class ReadOnlyIntegrationTests(unittest.TestCase):
                         self.assertIn(item.medicamento.dosagem, response.content.decode())
             if profile in {'paciente', 'farmacia'}:
                 response = self.client.get(reverse('dashboard_' + profile), secure=True)
-                self.assertIn('Cancelada', response.content.decode())
+                self.assertIn('Cancelada' if profile == 'paciente' else 'Validar Prescrição', response.content.decode())
                 self.assertIn('Dispensada', response.content.decode())
                 self.assertNotIn('Nenhum medicamento informado', response.content.decode())
 
@@ -192,10 +195,10 @@ class ReadOnlyIntegrationTests(unittest.TestCase):
         token=secured.get(reverse('consent_terms'),secure=True).cookies['csrftoken'].value
         self.assertEqual(secured.post(reverse('consent_accept'),{'agree':'on','version':settings.CONSENT_VERSION,'csrfmiddlewaretoken':token},secure=True,HTTP_ORIGIN='https://testserver').status_code,302)
         self.client.cookies=secured.cookies
-        with override_settings(CONSENT_VERSION='1.1'):
+        with override_settings(CONSENT_VERSION='1.2'):
             self.assertEqual(self.client.get(reverse('my_profile'),secure=True).url,reverse('consent_terms'))
             accept_terms(self.client,secure=True)
-            self.assertEqual(self.client.session['consent']['version'],'1.1')
+            self.assertEqual(self.client.session['consent']['version'],'1.2')
         self.client.post(reverse('logout'),secure=True)
         self.client.post(reverse('login'),{'perfil':'medico','documento':'22222222222','senha':'demo123'},secure=True)
         self.assertNotIn('consent',self.client.session)
@@ -228,6 +231,33 @@ class ReadOnlyIntegrationTests(unittest.TestCase):
         self.assertNotIn('Farmacêutico Fictício 2', page)
         for path in ['/db.sqlite3', '/demo/demo.sqlite3', '/dados_iniciais.json', '/.env']:
             self.assertEqual(self.client.get(path, secure=True).status_code, 404)
+
+    def test_qrcode_lookup_and_access_without_sqlite_writes(self):
+        from django.test.utils import CaptureQueriesContext
+        from usuarios import qr_rate
+        qr_rate._windows.clear()
+        self.login('farmacia','33333333333')
+        recipe = PrescricaoMedica.objects.get(codigo_identificacao='DEMO-1')
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.post(reverse('qr_lookup'), {'codigo':recipe.qr_token.hex}, secure=True)
+            self.assertEqual(response.status_code,200)
+            self.assertIn('Prescrição válida',response.content.decode())
+            self.assertEqual(self.client.get(reverse('prescricao_detail',args=[recipe.pk]),secure=True).status_code,200)
+        self.assertFalse(any(q['sql'].lstrip().upper().startswith(('INSERT','UPDATE','DELETE','REPLACE','ALTER','CREATE')) for q in captured))
+        self.assertEqual(self.client.post(reverse('dispensar_prescricao',args=[recipe.pk]),{'confirmar':'on'},secure=True).status_code,403)
+        self.assertEqual(self.client.get(reverse('qr_image',args=[recipe.pk]),secure=True).status_code,403)
+
+    def test_qrcode_image_real_decode_and_owner_isolation(self):
+        import io
+        import zxingcpp
+        from PIL import Image
+        self.login('paciente','11111111111')
+        recipe = PrescricaoMedica.objects.get(codigo_identificacao='DEMO-1')
+        response = self.client.get(reverse('qr_image',args=[recipe.pk]),secure=True)
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(zxingcpp.read_barcode(Image.open(io.BytesIO(response.content))).text, recipe.qr_token.hex)
+        other = PrescricaoMedica.objects.get(codigo_identificacao='DEMO-2')
+        self.assertEqual(self.client.get(reverse('qr_image',args=[other.pk]),secure=True).status_code,404)
 
     def test_sqlite_itself_rejects_writes(self):
         with self.assertRaises(OperationalError):

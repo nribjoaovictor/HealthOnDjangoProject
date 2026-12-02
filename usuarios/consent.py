@@ -7,7 +7,7 @@ SESSION_KEY = 'consent'
 RESPONSIBILITIES = {
     'medico': 'O médico deve utilizar a emissão de prescrições de forma responsável, conferir as informações inseridas e preservar a confidencialidade dos dados dos pacientes. Os exemplos acadêmicos não substituem atos profissionais ou documentos clínicos válidos.',
     'paciente': 'O paciente deve proteger suas credenciais e utilizar de forma responsável as informações e prescrições disponibilizadas. Exemplos demonstrativos não constituem orientação terapêutica e não devem ser utilizados para automedicação.',
-    'farmacia': 'A farmácia deve preservar a confidencialidade das informações consultadas e utilizar responsavelmente as funcionalidades de validação e dispensação. A consulta global de receitas é uma regra demonstrativa e não autoriza uso irrestrito de dados reais.',
+    'farmacia': 'A farmácia deve preservar a confidencialidade das informações consultadas e utilizar responsavelmente as funcionalidades de validação e dispensação. A consulta exige apresentação do código individual pelo paciente, ou acesso ao histórico da própria farmácia; a leitura não realiza a dispensação automaticamente.',
 }
 SECTIONS = [
     ('Finalidade e natureza acadêmica', 'O HealthOn é um projeto acadêmico para demonstrar o gerenciamento de prescrições, medicamentos e registros relacionados. Os dados de demonstração são fictícios e não devem ser empregados em atendimentos reais.'),

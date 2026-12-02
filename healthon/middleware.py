@@ -14,8 +14,9 @@ class ReadOnlyDemoMiddleware:
         name = request.resolver_match.url_name
         authentication = name in {"login", "logout"} and view_func.__module__ == "login.views"
         consent_post = (name == 'consent_accept' and view_func.__module__ == 'usuarios.consent_views' and request.method == 'POST')
+        qr_lookup = name == 'qr_lookup' and view_func.__module__ == 'usuarios.qr_views' and request.method == 'POST'
         readable = getattr(view_func, "demo_readable", False)
-        if not authentication and not consent_post and (not readable or request.method not in {"GET", "HEAD", "OPTIONS"}):
+        if not authentication and not consent_post and not qr_lookup and (not readable or request.method not in {"GET", "HEAD", "OPTIONS"}):
             return HttpResponseForbidden("Demonstração somente leitura: alterações desativadas.")
 
     def __call__(self, request):

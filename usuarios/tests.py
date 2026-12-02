@@ -98,7 +98,9 @@ class AccessTests(TestCase):
 
     def test_local_writes_and_signed_cookie_logout(self):
         self.login_as('farmacia', 'f0')
-        self.client.post(reverse('dispensar_prescricao', args=[self.prescriptions[0].pk]))
+        ItemPrescricao.objects.create(prescricao=self.prescriptions[0], medicamento=self.medicines[0] if hasattr(self, 'medicines') else Medicamento.objects.create(nome='Medicamento acadêmico',dosagem='10 mg',tarja='sem_tarja'), instrucoes_uso='Exemplo')
+        self.client.post(reverse('qr_lookup'), {'codigo':self.prescriptions[0].qr_token.hex})
+        self.client.post(reverse('dispensar_prescricao', args=[self.prescriptions[0].pk]), {'confirmar':'on'})
         self.prescriptions[0].refresh_from_db()
         self.assertEqual(self.prescriptions[0].status, 'dispensada')
         self.client.post(reverse('logout'))
