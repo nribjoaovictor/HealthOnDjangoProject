@@ -1,4 +1,8 @@
-from datetime import date, timedelta
+from usuarios.test_support import accept_terms
+import logging
+from usuarios.identity import create_identity
+from datetime import UTC, date, datetime, timedelta
+from unittest.mock import patch
 from decimal import Decimal
 from io import StringIO
 from django.core.management import call_command
@@ -16,16 +20,19 @@ from .models import (
 class DemoSeedTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.doctors = [Medico.objects.create(nome=f'Médico {i}', cpf=f'm{i}', login=f'm{i}', senha='existing', crm=f'crm{i}', especialidade='clinico_geral') for i in range(2)]
-        cls.patients = [Paciente.objects.create(nome=f'Paciente {i}', cpf=f'p{i}', login=f'p{i}', senha='existing', cadastrado_por=cls.doctors[i]) for i in range(2)]
-        cls.pharmacies = [Farmacia.objects.create(nome=f'Farmácia {i}', cnpj=f'f{i}', login=f'f{i}', senha='existing') for i in range(2)]
+        logging.getLogger('healthon.authentication').setLevel(logging.WARNING)
+        cls.doctors = [Medico.objects.create(nome=f'Médico {i}', cpf=f'm{i}', login=f'm{i}', crm=f'crm{i}', especialidade='clinico_geral') for i in range(2)]
+        cls.patients = [Paciente.objects.create(nome=f'Paciente {i}', cpf=f'p{i}', login=f'p{i}', cadastrado_por=cls.doctors[i]) for i in range(2)]
+        cls.pharmacies = [Farmacia.objects.create(nome=f'Farmácia {i}', cnpj=f'f{i}', login=f'f{i}') for i in range(2)]
         for i, pharmacy in enumerate(cls.pharmacies):
-            Farmaceutico.objects.create(nome=f'Farmacêutico {i}', cpf=f's{i}', login=f's{i}', senha='existing', crf=f'crf{i}', farmacia=pharmacy)
+            Farmaceutico.objects.create(nome=f'Farmacêutico {i}', cpf=f's{i}', login=f's{i}', crf=f'crf{i}', farmacia=pharmacy)
         for profile, entries, field in [('medico', cls.doctors, 'cpf'), ('paciente', cls.patients, 'cpf'), ('farmacia', cls.pharmacies, 'cnpj')]:
             for actor in entries:
-                UsuarioFake.objects.create(nome=actor.nome, documento=getattr(actor, field), perfil=profile, senha='existing')
+                create_identity(actor, profile, 'existing')
 
-    def test_counts_dates_sales_and_repeat_preserve_original_records(self):
+    @timezone.override('America/Sao_Paulo')
+    @patch('django.utils.timezone.now', return_value=datetime(2026, 12, 2, 1, 30, tzinfo=UTC))
+    def test_counts_dates_sales_and_repeat_preserve_original_records(self, _clock):
         identities = [Medico, Paciente, Farmacia, Farmaceutico, UsuarioFake]
         before = {model: list(model.objects.order_by('pk').values()) for model in identities}
         legacy = PrescricaoMedica.objects.create(codigo_identificacao='LEGACY', paciente=self.patients[0], medico=self.doctors[0], data_validade=date(2099, 1, 1))
@@ -53,12 +60,26 @@ class DemoSeedTests(TestCase):
             for sale in sales:
                 sale.full_clean()
                 self.assertEqual(sale.paciente_id, prescription.paciente_id)
-                self.assertEqual(sale.data_hora.date(), timezone.localdate() - timedelta(days=1))
+                self.assertEqual(timezone.localdate(sale.data_hora), timezone.localdate() - timedelta(days=1))
                 self.assertEqual(sale.valor_total, sum((item.subtotal() for item in sale.itens.all()), Decimal('0')))
                 self.assertEqual(set(sale.itens.values_list('medicamento_id', 'quantidade')), set(prescription.itens.values_list('medicamento_id', 'quantidade')))
         self.assertEqual(set(Venda.objects.values_list('farmacia_id', flat=True)), {p.pk for p in self.pharmacies})
         for medicine in Medicamento.objects.all():
             medicine.full_clean()
+
+    @timezone.override('America/Sao_Paulo')
+    @patch('django.utils.timezone.now', return_value=datetime(2026, 12, 2, 1, 30, tzinfo=UTC))
+    def test_sales_local_date_across_utc_day_boundary(self, _clock):
+        # 01:30 UTC on December 2 is still December 1 in São Paulo.
+        self.assertEqual(timezone.now().date(), date(2026, 12, 2))
+        self.assertEqual(timezone.localdate(), date(2026, 12, 1))
+        seed_demo()
+        sales = Venda.objects.filter(observacoes=MARKER)
+        self.assertEqual(sales.count(), 3)
+        for sale in sales:
+            self.assertEqual(sale.data_hora.date(), date(2026, 12, 1))
+            self.assertEqual(timezone.localdate(sale.data_hora), date(2026, 11, 30))
+            self.assertEqual(timezone.localdate(sale.data_hora), timezone.localdate() - timedelta(days=1))
 
     def test_reuses_existing_medicine_without_overwriting(self):
         medicine = Medicamento.objects.create(nome='paracetamol', dosagem='500mg', fabricante='Preservar', tarja='sem_tarja')
@@ -112,6 +133,7 @@ class DemoSeedTests(TestCase):
         for profile, entries, field in [('medico', self.doctors, 'cpf'), ('paciente', self.patients, 'cpf'), ('farmacia', self.pharmacies, 'cnpj')]:
             for actor in entries:
                 self.client.post(reverse('login'), {'perfil': profile, 'documento': getattr(actor, field), 'senha': 'existing'})
+                accept_terms(self.client)
                 response = self.client.get(reverse('prescricao_list'))
                 self.assertEqual(response.status_code, 200)
                 expected = PrescricaoMedica.objects.all()

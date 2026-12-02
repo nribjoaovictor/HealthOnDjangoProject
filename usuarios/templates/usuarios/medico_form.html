@@ -21,6 +21,7 @@
             <form method="post">
 
                 {% csrf_token %}
+                {{ form.non_field_errors }}
 
                 {% for field in form %}
 
@@ -44,7 +45,7 @@
                             {{ field }}
 
                         {% endif %}
-
+                        {{ field.errors }}
                     </div>
 
                 {% endfor %}

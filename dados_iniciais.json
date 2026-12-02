@@ -1,195 +1,291 @@
 [
-{
+  {
+    "model": "auth.user",
+    "pk": 1,
+    "fields": {
+      "username": "healthon-fixture-1",
+      "password": "pbkdf2_sha256$1200000$Umoqu0dC1hVDm5JEVvy86n$jw39j6/42TzC7qBBoR1ol3mxK5Prip6e/JU5UnLqrzo=",
+      "first_name": "Dr. Rafael Almeida",
+      "last_name": "",
+      "email": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_login": null,
+      "date_joined": "2026-01-01T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 2,
+    "fields": {
+      "username": "healthon-fixture-2",
+      "password": "pbkdf2_sha256$1200000$0ymxco5xYK6Ss3XWHLDwMK$z0f0cT52VR3er0dAUN9psqwVSUYhhV5GaqxzVUTE8DM=",
+      "first_name": "Maria Silva",
+      "last_name": "",
+      "email": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_login": null,
+      "date_joined": "2026-01-01T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 3,
+    "fields": {
+      "username": "healthon-fixture-3",
+      "password": "pbkdf2_sha256$1200000$9hb4PFkoxkkXnAk8Umj1ML$mfafkKGrM+BeT2KDpMB9/H7fu7qw3zXvIBSO/Mgzwmk=",
+      "first_name": "João Souza",
+      "last_name": "",
+      "email": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_login": null,
+      "date_joined": "2026-01-01T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 4,
+    "fields": {
+      "username": "healthon-fixture-4",
+      "password": "pbkdf2_sha256$1200000$3XjnHoktVAogTm2fpoOdZf$56DVM44d5BCE6HsH/ey24BBcCUckyngJKrpc+UPZvd4=",
+      "first_name": "Farmácia Central",
+      "last_name": "",
+      "email": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_login": null,
+      "date_joined": "2026-01-01T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 5,
+    "fields": {
+      "username": "healthon-fixture-5",
+      "password": "pbkdf2_sha256$1200000$6GIve5zs54DAvyghBol5i0$mH0tEp0F1No+lmo7O+zs9RWKZM3q2QL7ajoIoK+8ecU=",
+      "first_name": "joao",
+      "last_name": "",
+      "email": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_login": null,
+      "date_joined": "2026-01-01T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
     "model": "usuarios.pessoa",
     "pk": 1,
     "fields": {
-        "nome": "Dr. Rafael Almeida",
-        "cpf": "22222222222",
-        "rg": null,
-        "data_nascimento": null,
-        "sexo": null,
-        "telefone": null,
-        "email": null,
-        "login": "22222222222",
-        "senha": "123",
-        "gov_validado": true,
-        "endereco": null,
-        "criado_em": "2026-07-02T23:52:32.427Z"
+      "nome": "Dr. Rafael Almeida",
+      "cpf": "22222222222",
+      "rg": null,
+      "data_nascimento": null,
+      "sexo": null,
+      "telefone": null,
+      "email": null,
+      "login": "22222222222",
+      "gov_validado": true,
+      "endereco": null,
+      "criado_em": "2026-07-02T23:52:32.427Z"
     }
-},
-{
+  },
+  {
     "model": "usuarios.pessoa",
     "pk": 2,
     "fields": {
-        "nome": "Maria Silva",
-        "cpf": "11111111111",
-        "rg": "1234567",
-        "data_nascimento": "1984-05-10",
-        "sexo": "F",
-        "telefone": "27999999999",
-        "email": "maria@email.com",
-        "login": "11111111111",
-        "senha": "123",
-        "gov_validado": true,
-        "endereco": null,
-        "criado_em": "2026-07-02T23:52:32.439Z"
+      "nome": "Maria Silva",
+      "cpf": "11111111111",
+      "rg": "1234567",
+      "data_nascimento": "1984-05-10",
+      "sexo": "F",
+      "telefone": "27999999999",
+      "email": "maria@email.com",
+      "login": "11111111111",
+      "gov_validado": true,
+      "endereco": null,
+      "criado_em": "2026-07-02T23:52:32.439Z"
     }
-},
-{
+  },
+  {
     "model": "usuarios.pessoa",
     "pk": 4,
     "fields": {
-        "nome": "joao",
-        "cpf": "16816816899",
-        "rg": "888888888",
-        "data_nascimento": "2003-12-04",
-        "sexo": "M",
-        "telefone": "27999999999",
-        "email": "teste@gmail.com",
-        "login": "16816816899",
-        "senha": "123",
-        "gov_validado": true,
-        "endereco": null,
-        "criado_em": "2026-07-03T00:01:29.940Z"
+      "nome": "joao",
+      "cpf": "16816816899",
+      "rg": "888888888",
+      "data_nascimento": "2003-12-04",
+      "sexo": "M",
+      "telefone": "27999999999",
+      "email": "teste@gmail.com",
+      "login": "16816816899",
+      "gov_validado": true,
+      "endereco": null,
+      "criado_em": "2026-07-03T00:01:29.940Z"
     }
-},
-{
+  },
+  {
     "model": "usuarios.paciente",
     "pk": 2,
     "fields": {}
-},
-{
+  },
+  {
     "model": "usuarios.paciente",
     "pk": 4,
     "fields": {}
-},
-{
+  },
+  {
     "model": "usuarios.medico",
     "pk": 1,
     "fields": {
-        "crm": "CRM-ES-12345",
-        "especialidade": "clinico_geral"
+      "crm": "CRM-ES-12345",
+      "especialidade": "clinico_geral"
     }
-},
-{
+  },
+  {
     "model": "usuarios.farmacia",
     "pk": 1,
     "fields": {
-        "nome": "Farmácia Central",
-        "cnpj": "33333333333",
-        "telefone": null,
-        "email": null,
-        "login": "33333333333",
-        "senha": "123",
-        "gov_validado": true,
-        "endereco": null
+      "nome": "Farmácia Central",
+      "cnpj": "33333333333",
+      "telefone": null,
+      "email": null,
+      "login": "33333333333",
+      "gov_validado": true,
+      "endereco": null
     }
-},
-{
+  },
+  {
     "model": "usuarios.medicamento",
     "pk": 2,
     "fields": {
-        "nome": "teste",
-        "principio_ativo": "teste",
-        "dosagem": "100mg",
-        "fabricante": "teste",
-        "tarja": "vermelha",
-        "exige_prescricao": true,
-        "ativo": true
+      "nome": "teste",
+      "principio_ativo": "teste",
+      "dosagem": "100mg",
+      "fabricante": "teste",
+      "tarja": "vermelha",
+      "exige_prescricao": true,
+      "ativo": true
     }
-},
-{
+  },
+  {
     "model": "usuarios.prescricaomedica",
     "pk": 2,
     "fields": {
-        "codigo_identificacao": "123",
-        "paciente": 4,
-        "medico": 1,
-        "data_emissao": "2026-07-02",
-        "data_validade": "2029-12-12",
-        "orientacoes": "teste",
-        "status": "ativa"
+      "codigo_identificacao": "123",
+      "paciente": 4,
+      "medico": 1,
+      "data_emissao": "2026-07-02",
+      "data_validade": "2029-12-12",
+      "orientacoes": "teste",
+      "status": "ativa"
     }
-},
-{
+  },
+  {
     "model": "usuarios.prescricaomedica",
     "pk": 3,
     "fields": {
-        "codigo_identificacao": "154",
-        "paciente": 4,
-        "medico": 1,
-        "data_emissao": "2026-07-02",
-        "data_validade": "2072-12-15",
-        "orientacoes": "",
-        "status": "ativa"
+      "codigo_identificacao": "154",
+      "paciente": 4,
+      "medico": 1,
+      "data_emissao": "2026-07-02",
+      "data_validade": "2072-12-15",
+      "orientacoes": "",
+      "status": "ativa"
     }
-},
-{
+  },
+  {
     "model": "usuarios.prescricaomedica",
     "pk": 4,
     "fields": {
-        "codigo_identificacao": "5487",
-        "paciente": 2,
-        "medico": 1,
-        "data_emissao": "2026-07-02",
-        "data_validade": "2028-12-16",
-        "orientacoes": "",
-        "status": "ativa"
+      "codigo_identificacao": "5487",
+      "paciente": 2,
+      "medico": 1,
+      "data_emissao": "2026-07-02",
+      "data_validade": "2028-12-16",
+      "orientacoes": "",
+      "status": "ativa"
     }
-},
-{
+  },
+  {
     "model": "usuarios.usuariofake",
     "pk": 1,
     "fields": {
-        "nome": "Dr. Rafael Almeida",
-        "documento": "22222222222",
-        "senha": "123",
-        "perfil": "medico",
-        "gov_validado": true
+      "nome": "Dr. Rafael Almeida",
+      "documento": "22222222222",
+      "perfil": "medico",
+      "gov_validado": true,
+      "user": 1,
+      "pessoa": 1,
+      "farmacia": null
     }
-},
-{
+  },
+  {
     "model": "usuarios.usuariofake",
     "pk": 2,
     "fields": {
-        "nome": "Maria Silva",
-        "documento": "11111111111",
-        "senha": "123",
-        "perfil": "paciente",
-        "gov_validado": true
+      "nome": "Maria Silva",
+      "documento": "11111111111",
+      "perfil": "paciente",
+      "gov_validado": true,
+      "user": 2,
+      "pessoa": 2,
+      "farmacia": null
     }
-},
-{
+  },
+  {
     "model": "usuarios.usuariofake",
     "pk": 3,
     "fields": {
-        "nome": "João Souza",
-        "documento": "44444444444",
-        "senha": "123",
-        "perfil": "paciente",
-        "gov_validado": true
+      "nome": "João Souza",
+      "documento": "44444444444",
+      "perfil": "paciente",
+      "gov_validado": true,
+      "user": 3,
+      "pessoa": null,
+      "farmacia": null
     }
-},
-{
+  },
+  {
     "model": "usuarios.usuariofake",
     "pk": 4,
     "fields": {
-        "nome": "Farmácia Central",
-        "documento": "33333333333",
-        "senha": "123",
-        "perfil": "farmacia",
-        "gov_validado": true
+      "nome": "Farmácia Central",
+      "documento": "33333333333",
+      "perfil": "farmacia",
+      "gov_validado": true,
+      "user": 4,
+      "pessoa": null,
+      "farmacia": 1
     }
-},
-{
+  },
+  {
     "model": "usuarios.usuariofake",
     "pk": 5,
     "fields": {
-        "nome": "joao",
-        "documento": "16816816899",
-        "senha": "123",
-        "perfil": "paciente",
-        "gov_validado": true
+      "nome": "joao",
+      "documento": "16816816899",
+      "perfil": "paciente",
+      "gov_validado": true,
+      "user": 5,
+      "pessoa": 4,
+      "farmacia": null
     }
-}
+  }
 ]

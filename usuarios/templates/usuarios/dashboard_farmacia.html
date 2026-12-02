@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load privacy %}
 
 {% block title %}Dashboard Farmácia - HealthOn{% endblock %}
 
@@ -30,7 +31,7 @@
                             {% for prescricao in prescricoes %}
                             <tr>
                                 <td>{{ prescricao.paciente.nome }}</td>
-                                <td>{{ prescricao.paciente.cpf }}</td>
+                                <td>{{ prescricao.paciente.cpf|mask_document }}</td>
                                 <td>
                                     {% for item in prescricao.itens.all %}
                                         <div>{{ item.medicamento.nome }}</div>

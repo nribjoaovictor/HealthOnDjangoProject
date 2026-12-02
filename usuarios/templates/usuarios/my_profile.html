@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load privacy %}
+{% block title %}Meu Perfil - HealthOn{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <h1 class="fw-bold mb-4">Meu Perfil</h1>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4">
+                <h2 class="h4"><i class="bi bi-person-circle me-2" aria-hidden="true"></i>Dados cadastrais</h2>
+                <dl class="mt-3 mb-0">
+                    <dt>Nome</dt><dd>{{ request.actor.nome }}</dd>
+                    <dt>Perfil</dt><dd>{{ request.identity.get_perfil_display }}</dd>
+                    {% if request.identity.perfil == 'farmacia' %}
+                        <dt>CNPJ</dt><dd>{{ request.actor.cnpj|mask_document }}</dd>
+                    {% else %}
+                        <dt>CPF</dt><dd>{{ request.actor.cpf|mask_document }}</dd>
+                    {% endif %}
+                    {% if request.actor.email %}<dt>E-mail</dt><dd>{{ request.actor.email }}</dd>{% endif %}
+                    {% if request.identity.perfil == 'medico' %}<dt>CRM</dt><dd>{{ request.actor.crm }}</dd><dt>Especialidade</dt><dd>{{ request.actor.get_especialidade_display }}</dd>{% endif %}
+                </dl>
+                {% if not read_only_demo %}<a href="{% url 'password_change' %}" class="btn btn-outline-secondary mt-3">Alterar senha</a>{% endif %}
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4">
+                <h2 class="h4"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Termo de Consentimento</h2>
+                <p class="mt-3">Versão {{ consent_version }} <span class="badge text-bg-success ms-2">Aceito</span></p>
+                <p>Data e horário: <strong>{{ consent.accepted_at|date:"d/m/Y H:i" }}</strong></p>
+                <div class="d-flex gap-2 flex-wrap mb-3">
+                    <a class="btn btn-success" href="{% url 'consent_terms' %}"><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Visualizar termo</a>
+                    <button class="btn btn-outline-secondary" type="button" disabled aria-disabled="true" title="Funcionalidade demonstrativa, indisponível"><i class="bi bi-download me-1" aria-hidden="true"></i>Baixar PDF</button>
+                </div>
+                <p class="text-muted small mb-1">Download PDF: funcionalidade demonstrativa indisponível.</p>
+                <p class="text-muted small mb-0">Aceite demonstrativo nesta sessão, sem assinatura digital certificada ou armazenamento permanente de comprovante.</p>
+            </div></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load privacy %}
 
 {% block title %}Farmácias - HealthOn{% endblock %}
 
@@ -33,7 +34,7 @@
                 {% for farmacia in farmacias %}
                     <tr>
                         <td>{{ farmacia.nome }}</td>
-                        <td>{{ farmacia.cnpj }}</td>
+                        <td>{{ farmacia.cnpj|mask_document }}</td>
                         <td>{{ farmacia.telefone }}</td>
                         <td>{{ farmacia.email }}</td>
 

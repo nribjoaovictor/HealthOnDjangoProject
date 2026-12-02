@@ -9,16 +9,18 @@ def profile_required(*profiles, readable=False):
     def decorate(view):
         @wraps(view)
         def checked(request, *args, **kwargs):
-            if not request.session.get('usuario_logado'):
+            if not request.user.is_authenticated:
                 return redirect('login')
-            profile = request.session.get('perfil')
-            document = request.session.get('documento')
-            if profile not in profiles or not UsuarioFake.objects.filter(perfil=profile, documento=document).exists():
+            identity = UsuarioFake.objects.filter(user=request.user).first()
+            if identity is None or identity.perfil not in profiles:
                 raise PermissionDenied
-            model, field = {'medico': (Medico, 'cpf'), 'paciente': (Paciente, 'cpf'), 'farmacia': (Farmacia, 'cnpj')}[profile]
-            request.actor = model.objects.filter(**{field: document}).first()
+            profile = identity.perfil
+            model = {'medico': Medico, 'paciente': Paciente, 'farmacia': Farmacia}[profile]
+            pk = identity.farmacia_id if profile == 'farmacia' else identity.pessoa_id
+            request.actor = model.objects.filter(pk=pk).first()
             if request.actor is None:
                 raise PermissionDenied
+            request.identity = identity
             return view(request, *args, **kwargs)
         checked.demo_readable = readable
         return checked
@@ -27,13 +29,17 @@ def profile_required(*profiles, readable=False):
 
 def prescriptions(request):
     qs = PrescricaoMedica.objects.select_related('paciente', 'medico')
-    if request.session['perfil'] == 'medico':
+    if request.identity.perfil == 'medico':
         return qs.filter(medico=request.actor)
-    if request.session['perfil'] == 'paciente':
+    if request.identity.perfil == 'paciente':
         return qs.filter(paciente=request.actor)
     # Pharmacies consult prescriptions for validation/dispensing, as in the original workflow.
-    return qs
+    if request.identity.perfil == 'farmacia':
+        return qs
+    raise PermissionDenied
 
 
 def patients(request):
+    if request.identity.perfil != 'medico':
+        raise PermissionDenied
     return Paciente.objects.filter(Q(cadastrado_por=request.actor) | Q(prescricoes__medico=request.actor)).distinct()

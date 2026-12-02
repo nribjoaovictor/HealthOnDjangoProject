@@ -1,3 +1,4 @@
+from .credential_forms import CredentialModelForm
 from django import forms
 from .models import (
     Paciente,
@@ -11,12 +12,15 @@ from .models import (
 )
 
 
-class PacienteForm(forms.ModelForm):
+class PacienteForm(CredentialModelForm):
+    profile = "paciente"
+    document_field = "cpf"
+
     class Meta:
         model = Paciente
         fields = [
             "nome", "cpf", "rg", "data_nascimento", "sexo",
-            "telefone", "email", "login", "senha", "gov_validado"
+            "telefone", "email", "login", "senha"
         ]
         widgets = {
             "nome": forms.TextInput(attrs={"class": "form-control"}),
@@ -28,16 +32,19 @@ class PacienteForm(forms.ModelForm):
             "email": forms.EmailInput(attrs={"class": "form-control"}),
             "login": forms.TextInput(attrs={"class": "form-control"}),
             "senha": forms.PasswordInput(attrs={"class": "form-control"}),
-            "gov_validado": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+
         }
 
 
-class MedicoForm(forms.ModelForm):
+class MedicoForm(CredentialModelForm):
+    profile = "medico"
+    document_field = "cpf"
+
     class Meta:
         model = Medico
         fields = [
             "nome", "cpf", "rg", "data_nascimento", "sexo",
-            "telefone", "email", "login", "senha", "gov_validado",
+            "telefone", "email", "login", "senha",
             "crm", "especialidade"
         ]
 
@@ -51,18 +58,21 @@ class MedicoForm(forms.ModelForm):
             "email": forms.EmailInput(attrs={"class": "form-control"}),
             "login": forms.TextInput(attrs={"class": "form-control"}),
             "senha": forms.PasswordInput(attrs={"class": "form-control"}),
-            "gov_validado": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+
             "crm": forms.TextInput(attrs={"class": "form-control"}),
             "especialidade": forms.Select(attrs={"class": "form-select"}),
         }
 
 
-class FarmaceuticoForm(forms.ModelForm):
+class FarmaceuticoForm(CredentialModelForm):
+    profile = "farmaceutico"
+    document_field = "cpf"
+
     class Meta:
         model = Farmaceutico
         fields = [
             "nome", "cpf", "rg", "data_nascimento", "sexo",
-            "telefone", "email", "login", "senha", "gov_validado",
+            "telefone", "email", "login", "senha",
             "crf", "farmacia"
         ]
 
@@ -76,13 +86,16 @@ class FarmaceuticoForm(forms.ModelForm):
             "email": forms.EmailInput(attrs={"class": "form-control"}),
             "login": forms.TextInput(attrs={"class": "form-control"}),
             "senha": forms.PasswordInput(attrs={"class": "form-control"}),
-            "gov_validado": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+
             "crf": forms.TextInput(attrs={"class": "form-control"}),
             "farmacia": forms.Select(attrs={"class": "form-select"}),
         }
 
 
-class FarmaciaForm(forms.ModelForm):
+class FarmaciaForm(CredentialModelForm):
+    profile = "farmacia"
+    document_field = "cnpj"
+
     class Meta:
         model = Farmacia
         fields = [
@@ -92,7 +105,6 @@ class FarmaciaForm(forms.ModelForm):
             "email",
             "login",
             "senha",
-            "gov_validado",
         ]
 
         widgets = {
@@ -102,7 +114,7 @@ class FarmaciaForm(forms.ModelForm):
             "email": forms.EmailInput(attrs={"class": "form-control"}),
             "login": forms.TextInput(attrs={"class": "form-control"}),
             "senha": forms.PasswordInput(attrs={"class": "form-control"}),
-            "gov_validado": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+
         }
 
 
